@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Marche Japonaise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface2: #232738;
+  --border: #2e3347;
+  --accent: #e8623a;
+  --accent2: #f0a060;
+  --accent3: #6ec6a0;
+  --accent4: #7ab3e0;
+  --text: #f0ede8;
+  --text2: #9fa3b0;
+  --text3: #5a5f70;
+  --gold: #d4a843;
+  --silver: #a0a8b8;
+  --bronze: #c07040;
+  --nav-h: 72px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow: hidden; }
+#app { height: 100vh; display: flex; flex-direction: column; position: relative; }
+.screen { display: none; flex: 1; overflow-y: auto; padding-bottom: calc(var(--nav-h) + var(--safe-bottom) + 12px); }
+.screen.active { display: block; }
+::-webkit-scrollbar { display: none; }
+
+/* ── NAV ── */
+#nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: calc(var(--nav-h) + var(--safe-bottom));
+  background: rgba(15,17,23,0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: flex-start; padding-top: 8px;
+  z-index: 100;
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  cursor: pointer; padding: 6px 4px; border: none; background: none; color: var(--text3);
+  font-size: 10px; font-family: 'DM Sans', sans-serif; font-weight: 500; letter-spacing: 0.3px;
+  transition: color 0.2s;
+}
+.nav-btn.active { color: var(--accent); }
+.nav-btn svg { width: 24px; height: 24px; }
+.nav-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); opacity: 0; transition: opacity 0.2s; }
+.nav-btn.active .nav-dot { opacity: 1; }
+
+/* ── HEADER ── */
+.page-header {
+  padding: 56px 20px 16px;
+  background: linear-gradient(180deg, rgba(232,98,58,0.08) 0%, transparent 100%);
+}
+.page-header h1 { font-family: 'Noto Serif JP', serif; font-size: 28px; font-weight: 300; letter-spacing: -0.5px; }
+.page-header p { color: var(--text2); font-size: 13px; margin-top: 4px; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 18px; margin: 0 16px 12px;
+}
+.card-sm { padding: 14px; }
+.card-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text3); margin-bottom: 12px; font-weight: 600; }
+
+/* ── STAT GRID ── */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 16px 12px; }
+.stat-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 0 16px 12px; }
+.stat-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px 12px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.stat-box .val { font-size: 24px; font-weight: 600; line-height: 1; }
+.stat-box .lbl { font-size: 11px; color: var(--text2); }
+.stat-box .sub { font-size: 10px; color: var(--text3); margin-top: 2px; }
+.stat-box.accent { border-color: rgba(232,98,58,0.3); background: rgba(232,98,58,0.06); }
+.stat-box.green { border-color: rgba(110,198,160,0.3); background: rgba(110,198,160,0.06); }
+.stat-box.blue { border-color: rgba(122,179,224,0.3); background: rgba(122,179,224,0.06); }
+
+/* ── HOME ── */
+.hero-card {
+  margin: 0 16px 12px;
+  background: linear-gradient(135deg, #1e2130 0%, #171a26 100%);
+  border: 1px solid var(--border); border-radius: 20px;
+  padding: 24px; position: relative; overflow: hidden;
+}
+.hero-card::before {
+  content: '歩'; font-family: 'Noto Serif JP', serif;
+  position: absolute; right: -10px; top: -10px;
+  font-size: 120px; color: rgba(232,98,58,0.07); line-height: 1;
+  pointer-events: none;
+}
+.hero-card .big-num { font-size: 52px; font-weight: 600; line-height: 1; color: var(--accent); }
+.hero-card .big-unit { font-size: 20px; color: var(--accent2); margin-left: 6px; font-weight: 300; }
+.hero-card .big-label { font-size: 13px; color: var(--text2); margin-top: 4px; }
+.hero-card .divider { height: 1px; background: var(--border); margin: 16px 0; }
+.hero-row { display: flex; justify-content: space-between; }
+.hero-stat { text-align: center; }
+.hero-stat .v { font-size: 18px; font-weight: 600; }
+.hero-stat .l { font-size: 11px; color: var(--text2); }
+
+.streak-card {
+  margin: 0 16px 12px;
+  background: linear-gradient(135deg, rgba(110,198,160,0.12), rgba(110,198,160,0.04));
+  border: 1px solid rgba(110,198,160,0.25); border-radius: 16px;
+  padding: 16px; display: flex; align-items: center; gap: 14px;
+}
+.streak-icon { font-size: 36px; }
+.streak-text h3 { font-size: 20px; font-weight: 600; color: var(--accent3); }
+.streak-text p { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+.tip-card {
+  margin: 0 16px 12px;
+  background: rgba(122,179,224,0.05);
+  border: 1px solid rgba(122,179,224,0.2); border-radius: 16px;
+  padding: 16px; display: flex; gap: 12px; align-items: flex-start;
+}
+.tip-icon { font-size: 24px; flex-shrink: 0; }
+.tip-text p { font-size: 13px; color: var(--text2); line-height: 1.6; }
+.tip-text strong { color: var(--accent4); }
+
+.recent-list { margin: 0 16px 12px; }
+.recent-item {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 14px;
+  cursor: pointer; transition: border-color 0.2s;
+}
+.recent-item:hover { border-color: var(--accent); }
+.recent-date { font-size: 11px; color: var(--text3); min-width: 36px; text-align: center; }
+.recent-date .day { font-size: 22px; font-weight: 600; color: var(--text); line-height: 1; }
+.recent-info { flex: 1; }
+.recent-info .place { font-size: 14px; font-weight: 500; }
+.recent-info .meta { font-size: 12px; color: var(--text2); margin-top: 3px; }
+.recent-right { text-align: right; }
+.recent-right .dist { font-size: 18px; font-weight: 600; color: var(--accent); }
+.recent-right .unit { font-size: 11px; color: var(--text2); }
+
+/* ── STATS ── */
+.period-tabs {
+  display: flex; gap: 8px; padding: 0 16px 16px; overflow-x: auto;
+}
+.period-tab {
+  padding: 7px 16px; border-radius: 20px; border: 1px solid var(--border);
+  background: none; color: var(--text2); font-size: 13px; font-family: 'DM Sans', sans-serif;
+  cursor: pointer; white-space: nowrap; transition: all 0.2s;
+}
+.period-tab.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+.chart-wrap { position: relative; height: 200px; padding: 8px 0; }
+.chart-wrap canvas { max-width: 100%; }
+
+.progress-bar-wrap { margin: 8px 0; }
+.progress-bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+.progress-bar { height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+.progress-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.6s ease; }
+
+.heatmap { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.heatmap-cell {
+  aspect-ratio: 1; border-radius: 4px; background: var(--surface2);
+  transition: background 0.2s; cursor: default;
+}
+.heatmap-cell.h1 { background: rgba(232,98,58,0.2); }
+.heatmap-cell.h2 { background: rgba(232,98,58,0.45); }
+.heatmap-cell.h3 { background: rgba(232,98,58,0.7); }
+.heatmap-cell.h4 { background: var(--accent); }
+.heatmap-days { display: flex; justify-content: space-around; margin-bottom: 6px; }
+.heatmap-day { font-size: 10px; color: var(--text3); width: 14.28%; text-align: center; }
+
+/* ── TROPHÉES ── */
+.trophy-intro {
+  margin: 0 16px 20px;
+  background: linear-gradient(135deg, rgba(212,168,67,0.1), rgba(212,168,67,0.04));
+  border: 1px solid rgba(212,168,67,0.25); border-radius: 16px; padding: 18px;
+  display: flex; align-items: center; gap: 14px;
+}
+.trophy-count-big { font-size: 40px; font-weight: 700; color: var(--gold); }
+.trophy-intro-text h3 { font-size: 16px; font-weight: 600; }
+.trophy-intro-text p { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+.trophy-section-title {
+  padding: 8px 16px 8px; font-size: 12px; text-transform: uppercase;
+  letter-spacing: 1.2px; color: var(--text3); font-weight: 600;
+}
+.trophy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 16px 8px; }
+.trophy-item {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px 10px; text-align: center; display: flex; flex-direction: column;
+  align-items: center; gap: 6px; transition: all 0.2s; cursor: default;
+}
+.trophy-item.unlocked { border-color: rgba(212,168,67,0.4); background: rgba(212,168,67,0.06); }
+.trophy-item.silver-t.unlocked { border-color: rgba(160,168,184,0.4); background: rgba(160,168,184,0.06); }
+.trophy-item.bronze-t.unlocked { border-color: rgba(192,112,64,0.35); background: rgba(192,112,64,0.05); }
+.trophy-item.locked { opacity: 0.4; filter: grayscale(0.6); }
+.trophy-emoji { font-size: 26px; }
+.trophy-name { font-size: 11px; font-weight: 500; line-height: 1.3; color: var(--text2); }
+.trophy-item.unlocked .trophy-name { color: var(--text); }
+.trophy-cond { font-size: 10px; color: var(--text3); line-height: 1.3; }
+
+/* ── LIEUX ── */
+.lieu-item {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 16px; margin: 0 16px 10px; display: flex; align-items: center; gap: 14px;
+}
+.lieu-rank { font-size: 20px; font-weight: 700; color: var(--text3); min-width: 28px; }
+.lieu-rank.r1 { color: var(--gold); }
+.lieu-rank.r2 { color: var(--silver); }
+.lieu-rank.r3 { color: var(--bronze); }
+.lieu-info { flex: 1; }
+.lieu-info h4 { font-size: 15px; font-weight: 500; }
+.lieu-info p { font-size: 12px; color: var(--text2); margin-top: 3px; }
+.lieu-stats { text-align: right; }
+.lieu-stats .visits { font-size: 20px; font-weight: 600; color: var(--accent); }
+.lieu-stats .lbl { font-size: 11px; color: var(--text2); }
+
+/* ── PROGRÈS ── */
+.prog-metric {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 16px; margin: 0 16px 10px;
+}
+.prog-metric-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.prog-metric-header h4 { font-size: 14px; font-weight: 500; }
+.prog-badge { font-size: 11px; padding: 3px 8px; border-radius: 10px; }
+.prog-badge.up { background: rgba(110,198,160,0.15); color: var(--accent3); }
+.prog-badge.down { background: rgba(232,98,58,0.1); color: var(--accent); }
+.prog-badge.same { background: rgba(90,95,112,0.2); color: var(--text2); }
+
+/* ── AJOUTER / IMPORT ── */
+.fab {
+  position: fixed; bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px);
+  right: 16px; width: 54px; height: 54px; border-radius: 50%;
+  background: var(--accent); border: none; color: white;
+  font-size: 26px; cursor: pointer; z-index: 99;
+  box-shadow: 0 4px 20px rgba(232,98,58,0.4);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.fab:active { transform: scale(0.93); }
+
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200;
+  display: none; align-items: flex-end;
+}
+.modal-bg.open { display: flex; }
+.modal {
+  background: var(--surface); border-radius: 24px 24px 0 0;
+  width: 100%; max-height: 90vh; overflow-y: auto;
+  padding: 20px 20px calc(var(--safe-bottom) + 20px);
+  border-top: 1px solid var(--border);
+  animation: slideUp 0.3s ease;
+}
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+.modal h2 { font-size: 20px; font-weight: 600; margin-bottom: 20px; font-family: 'Noto Serif JP', serif; }
+.field { margin-bottom: 14px; }
+.field label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.8px; }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px;
+  outline: none; transition: border-color 0.2s;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+.field textarea { resize: none; height: 80px; }
+.field select option { background: var(--surface2); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.btn-primary {
+  width: 100%; padding: 14px; background: var(--accent); border: none; border-radius: 12px;
+  color: white; font-size: 16px; font-weight: 600; font-family: 'DM Sans', sans-serif;
+  cursor: pointer; margin-top: 8px; transition: opacity 0.2s;
+}
+.btn-primary:active { opacity: 0.8; }
+.btn-secondary {
+  width: 100%; padding: 14px; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; color: var(--text); font-size: 15px; font-family: 'DM Sans', sans-serif;
+  cursor: pointer; margin-top: 8px;
+}
+
+.import-area {
+  border: 2px dashed var(--border); border-radius: 14px; padding: 32px 20px;
+  text-align: center; cursor: pointer; margin-bottom: 16px; transition: border-color 0.2s;
+}
+.import-area:hover { border-color: var(--accent); }
+.import-area input { display: none; }
+.import-icon { font-size: 36px; margin-bottom: 10px; }
+.import-area p { font-size: 14px; color: var(--text2); }
+.import-area small { font-size: 12px; color: var(--text3); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; top: 60px; left: 50%; transform: translateX(-50%) translateY(-100px);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 12px 20px; font-size: 14px; z-index: 300; transition: transform 0.3s;
+  white-space: nowrap;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── EMPTY STATE ── */
+.empty { text-align: center; padding: 60px 30px; }
+.empty-icon { font-size: 48px; margin-bottom: 14px; }
+.empty h3 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+.empty p { font-size: 14px; color: var(--text2); line-height: 1.6; }
+
+/* ── CONSEILS ── */
+.conseil-card {
+  margin: 0 16px 12px;
+  background: linear-gradient(135deg, rgba(110,198,160,0.08), transparent);
+  border: 1px solid rgba(110,198,160,0.2); border-radius: 16px; padding: 18px;
+}
+.conseil-card h4 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent3); margin-bottom: 10px; }
+.conseil-card p { font-size: 13px; color: var(--text2); line-height: 1.7; }
+
+/* ── FUNNY STATS ── */
+.fun-stat {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 16px; margin: 0 16px 10px; display: flex; align-items: center; gap: 14px;
+}
+.fun-stat .fun-icon { font-size: 30px; }
+.fun-stat .fun-text p { font-size: 13px; color: var(--text2); line-height: 1.5; }
+.fun-stat .fun-text strong { color: var(--text); }
+
+.section-sep { height: 8px; }
+.badge-new {
+  display: inline-block; background: var(--accent); color: white;
+  font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+  vertical-align: middle; margin-left: 6px; letter-spacing: 0.5px;
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ÉCRAN ACCUEIL -->
+<div class="screen active" id="screen-home">
+  <div class="page-header">
+    <h1>Marche japonaise</h1>
+    <p id="home-subtitle">Bienvenue — commencez à enregistrer vos séances</p>
+  </div>
+  <div id="home-hero"></div>
+  <div id="home-streak"></div>
+  <div id="home-tip"></div>
+  <div id="home-recent-label" style="padding: 4px 16px 8px; font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text3); font-weight: 600; display: none;">Dernières séances</div>
+  <div id="home-recent"></div>
+  <div id="home-conseil"></div>
+  <div class="section-sep"></div>
+</div>
+
+<!-- ÉCRAN TROPHÉES -->
+<div class="screen" id="screen-trophees">
+  <div class="page-header">
+    <h1>Trophées</h1>
+    <p>Objectifs et récompenses</p>
+  </div>
+  <div id="trophy-intro-wrap"></div>
+  <div id="trophy-progress-bar" style="padding: 0 16px 16px;">
+    <div class="progress-bar-label"><span>Progression</span><span id="trophy-pct">0 / 150</span></div>
+    <div class="progress-bar"><div class="progress-bar-fill" id="trophy-bar-fill" style="width:0%"></div></div>
+  </div>
+  <div id="trophy-list"></div>
+</div>
+
+<!-- ÉCRAN STATS -->
+<div class="screen" id="screen-stats">
+  <div class="page-header">
+    <h1>Statistiques</h1>
+    <p>Analyse de vos performances</p>
+  </div>
+  <div class="period-tabs">
+    <button class="period-tab active" onclick="setPeriod('semaine')">Cette semaine</button>
+    <button class="period-tab" onclick="setPeriod('mois')">Ce mois</button>
+    <button class="period-tab" onclick="setPeriod('annee')">Cette année</button>
+    <button class="period-tab" onclick="setPeriod('tout')">Tout</button>
+  </div>
+  <div id="stats-content"></div>
+</div>
+
+<!-- ÉCRAN LIEUX -->
+<div class="screen" id="screen-lieux">
+  <div class="page-header">
+    <h1>Lieux</h1>
+    <p>Vos terrains de marche</p>
+  </div>
+  <div id="lieux-content"></div>
+</div>
+
+<!-- ÉCRAN PROGRÈS -->
+<div class="screen" id="screen-progres">
+  <div class="page-header">
+    <h1>Progrès</h1>
+    <p>Votre évolution dans le temps</p>
+  </div>
+  <div id="progres-content"></div>
+</div>
+
+<!-- FAB -->
+<button class="fab" onclick="openAddMenu()" title="Ajouter / Importer">+</button>
+
+<!-- NAV -->
+<div id="nav">
+  <button class="nav-btn active" onclick="goTo('home')" id="nav-home">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
+    Accueil<div class="nav-dot"></div>
+  </button>
+  <button class="nav-btn" onclick="goTo('trophees')" id="nav-trophees">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 21h8M12 17v4M5 3h14l-1.5 7A5.5 5.5 0 0112 15.5 5.5 5.5 0 016.5 10L5 3z"/><path d="M5 3c-1 0-2 1-2 3s1 4 3 5"/><path d="M19 3c1 0 2 1 2 3s-1 4-3 5"/></svg>
+    Trophées<div class="nav-dot"></div>
+  </button>
+  <button class="nav-btn" onclick="goTo('stats')" id="nav-stats">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="12" width="4" height="9" rx="1"/><rect x="10" y="7" width="4" height="14" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></svg>
+    Stats<div class="nav-dot"></div>
+  </button>
+  <button class="nav-btn" onclick="goTo('lieux')" id="nav-lieux">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+    Lieux<div class="nav-dot"></div>
+  </button>
+  <button class="nav-btn" onclick="goTo('progres')" id="nav-progres">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Progrès<div class="nav-dot"></div>
+  </button>
+</div>
+
+<!-- MODAL ADD/IMPORT -->
+<div class="modal-bg" id="modal-add" onclick="closeModalAdd(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2>Nouvelle séance</h2>
+    <div style="display:flex; gap:10px; margin-bottom:20px;">
+      <button class="btn-primary" style="margin:0;flex:1" onclick="showFormManual()">✏️ Saisir manuellement</button>
+      <button class="btn-secondary" style="margin:0;flex:1" onclick="showImportCSV()">📂 Importer CSV</button>
+    </div>
+
+    <!-- FORM MANUEL -->
+    <div id="form-manual" style="display:none">
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="f-date">
+      </div>
+      <div class="field">
+        <label>Lieu</label>
+        <input type="text" id="f-lieu" placeholder="Ex: Bois de Vincennes">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Distance (km)</label>
+          <input type="number" id="f-dist" step="0.1" placeholder="3.2">
+        </div>
+        <div class="field">
+          <label>Météo</label>
+          <select id="f-meteo">
+            <option value="">—</option>
+            <option>☀️ Ensoleillé</option>
+            <option>⛅ Nuageux</option>
+            <option>🌧️ Pluie</option>
+            <option>🌫️ Brumeux</option>
+            <option>❄️ Neige</option>
+            <option>🌬️ Venteux</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Durée (min)</label>
+          <input type="number" id="f-duree" placeholder="30">
+        </div>
+        <div class="field">
+          <label>FC moy. (bpm)</label>
+          <input type="number" id="f-fc" placeholder="120">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Rythme moy (min/km)</label>
+          <input type="text" id="f-rythme" placeholder="9'30''">
+        </div>
+        <div class="field">
+          <label>Kcal</label>
+          <input type="number" id="f-kcal" placeholder="180">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Intervalle + rapide</label>
+          <input type="text" id="f-fastest" placeholder="7'20''">
+        </div>
+        <div class="field">
+          <label>Intervalle + lent</label>
+          <input type="text" id="f-slowest" placeholder="11'00''">
+        </div>
+      </div>
+      <div class="field">
+        <label>Commentaires</label>
+        <textarea id="f-comment" placeholder="Notes, ressenti..."></textarea>
+      </div>
+      <button class="btn-primary" onclick="saveManual()">💾 Enregistrer</button>
+    </div>
+
+    <!-- IMPORT CSV -->
+    <div id="form-import" style="display:none">
+      <div class="import-area" onclick="document.getElementById('csv-file').click()">
+        <div class="import-icon">📊</div>
+        <p>Appuyez pour sélectionner</p>
+        <small>Fichier CSV exporté depuis Google Sheets</small>
+        <input type="file" id="csv-file" accept=".csv" onchange="handleCSV(this)">
+      </div>
+      <div style="background:var(--surface2);border-radius:10px;padding:14px;font-size:12px;color:var(--text2);line-height:1.7;">
+        <strong style="color:var(--text)">Colonnes attendues :</strong><br>
+        date · lieu · distance · météo · durée · fc_moy · rythme_moy · intervalle_rapide · intervalle_lent · kcal · commentaires
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</div>
+</body>
+</html>
